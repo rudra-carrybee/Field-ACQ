@@ -97,8 +97,12 @@ def gmap_url(r):
     return "https://www.google.com/maps/search/?api=1&query=" + quote_plus(q)
 
 # ------------------------------------------------------------------ layout
-HDR, FIRST, END = 8, 9, 500
+HDR, FIRST = 8, 9
 LAST = FIRST + N - 1                    # 277
+# Formula ranges stop at the last data row: roll-up blocks sit at rows 280-297,
+# so scanning to row 500 would double-count them (Google Sheets shows the bug as
+# #REF!/inflated KPIs because it recalculates on open).
+END = LAST
 NCOL = 31
 LASTCOL = get_column_letter(NCOL)       # AE
 
