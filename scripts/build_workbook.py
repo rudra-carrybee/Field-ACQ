@@ -52,6 +52,32 @@ ORANGE_F, ORANGE_T = "FDE7CF", "8A4B00"
 RED_F, RED_T = "F8D7DA", "9C1C1C"
 GREY_F, GREY_T = "ECEEF1", "5A6B7F"
 
+# v4 presentation palette -------------------------------------------------
+# KPI tile themes: (label_bg, label_fg, value_bg, value_fg)
+THEMES = {
+    "core":  ("E8EEF6", NAVY2, "FFFFFF", NAVY),      # structure counts
+    "prog":  ("C9EBD4", "14532D", "F3FBF6", "1B6B32"),  # mapping progress
+    "pct":   ("FFE69A", "7A5600", "FFFBEF", "7A5600"),  # overall %
+    "focus": ("D2E0F3", NAVY, "F6F9FD", NAVY),        # priority / verification
+    "merch": ("CDEDEA", "0F5C63", "F2FAF9", "0F5C63"),  # merchant potential
+}
+# Division colour pills: name -> (background, text)
+DIV_TINT = {
+    "North & North-East":  ("DCE9FF", "123B6D"),
+    "Central & East":      ("D8F3EC", "0F5C4A"),
+    "West & Central-West": ("FDEACF", "7A4B00"),
+    "South & South-East":  ("FBDDE7", "8A1F3C"),
+}
+# Section band colours (01..06) — one hue per section
+BAND_C = {
+    1: "1F4E79",   # KPI dashboard      — blue
+    2: "2E6B5E",   # tracker board      — teal
+    3: "5B4B8A",   # division roll-up   — purple
+    4: "8A5A2B",   # category roll-up   — bronze
+    5: "4A5568",   # methodology        — slate
+    6: "0B2545",   # visuals            — navy
+}
+
 def fill(h): return PatternFill("solid", fgColor=h)
 def side(style="thin", color=LINE): return Side(style=style, color=color)
 THIN = side("thin", LINE)
@@ -141,12 +167,12 @@ def cell_span(row, span, value=None, font=None, fill_hex=None, align=None,
                                top=outline, bottom=outline)
     return c
 
-def band(row, text, height=20):
+def band(row, text, height=20, color=None):
     ws.merge_cells(f"A{row}:{LASTCOL}{row}")
     c = ws.cell(row=row, column=1, value=text)
     c.font = Font(name="Calibri", size=10.5, bold=True, color=WHITE)
     c.alignment = LEFT_IND
-    paint_row(row, NAVY2)
+    paint_row(row, color or NAVY2)
     ws.row_dimensions[row].height = height
 
 # ---- column widths (defined up-front: KPI tiles are width-balanced against them)
@@ -168,22 +194,22 @@ COL_W = [w for _, w in HEADERS]
 ws.merge_cells(f"A1:{LASTCOL}1")
 c = ws["A1"]
 c.value = "CARRYBEE EXPRESS LTD   ·   INSIDE DHAKA MASTER TERRITORY MAPPING — 2027   ·   MARKET MAPPING TRACKER"
-c.font = Font(name="Calibri", size=19, bold=True, color=WHITE)
+c.font = Font(name="Calibri", size=20, bold=True, color=WHITE)
 c.alignment = Alignment(horizontal="left", vertical="center", indent=1)
 paint_row(1, NAVY)
-ws.row_dimensions[1].height = 30
+ws.row_dimensions[1].height = 34
 
 ws.merge_cells(f"A2:{LASTCOL}2")
 c = ws["A2"]
 c.value = ("Inside Dhaka Manager (1)  ▸  4 Market Divisions  ▸  4 Zonal Managers  ▸  9 Zones  ▸  17 Hubs  ▸  85 Areas  ▸  269 Commercial Markets  ▸  85 Field Officers (1 per area)        "
-           "|        Tracker view (A–H):  Region · Zone · Market · Category · Map Link · Status · % · Chart        |        Territory record (I–AE): 23 mandated columns        |        Version 3.0  ·  Data cut-off 15 Dec 2026")
+           "|        Tracker view (A–H):  Region · Zone · Market · Category · Map Link · Status · % · Chart        |        Territory record (I–AE): 23 mandated columns        |        Version 4.0  ·  Data cut-off 15 Dec 2026")
 c.font = Font(name="Calibri", size=9.5, color="D6E0EE")
 c.alignment = Alignment(horizontal="left", vertical="center", indent=1)
 paint_row(2, NAVY2)
 ws.row_dimensions[2].height = 18
 
 # ---- row 3 : band 01
-band(3, "01   |   TRACKER KPI STRIP  —  every tile is a live formula over the tracker table below (no manual entry)", height=20)
+band(3, "01   |   TRACKER KPI DASHBOARD  —  every tile is a live formula over the tracker table below (no manual entry)", height=22, color=BAND_C[1])
 
 # ---- rows 4-5 : 16 KPI tiles, partitioned across 31 columns for near-equal width
 def _partition(weights, k):
@@ -244,25 +270,31 @@ KPI = [
     ("EST. DAILY PARCEL POTENTIAL", f'=SUM(${C_PARCEL}${FIRST}:${C_PARCEL}${END})', "#,##0"),
 ]
 
+# colour theme per tile: 7 structure · 1 overall % · 3 progress · 2 focus · 3 merchants
+KPI_THEME = ["core"] * 7 + ["prog", "pct", "prog", "prog", "focus", "focus"] + ["merch"] * 3
+assert len(KPI_THEME) == len(KPI)
+
 for i, (label, formula, numfmt) in enumerate(KPI):
     sp = KPI_SPANS[i]
-    cell_span(4, sp, label, Font(name="Calibri", size=7.4, bold=True, color=NAVY2), HEAD_SOFT, CENTER)
-    cell_span(5, sp, formula, Font(name="Calibri", size=17, bold=True, color=NAVY), WHITE, CENTER, numfmt=numfmt)
-ws.row_dimensions[4].height = 26
-ws.row_dimensions[5].height = 30
+    th = KPI_THEME[i]
+    lbg, lfg, vbg, vfg = THEMES[th]
+    cell_span(4, sp, label, Font(name="Calibri", size=7.4, bold=True, color=lfg), lbg, CENTER)
+    cell_span(5, sp, formula, Font(name="Calibri", size=18, bold=True, color=vfg), vbg, CENTER, numfmt=numfmt)
+ws.row_dimensions[4].height = 28
+ws.row_dimensions[5].height = 34
 
 # ---- row 6 : band 02
 band(6, "02   |   MARKET MAPPING TRACKER  —  INSIDE DHAKA MASTER TERRITORY BOARD      ·      one row = one commercial market      ·      "
-        "A–H = tracker view (Region · Zone · Market · Category · Map Link · Status · % · Chart)   |   I–AE = the 23 mandated territory columns (authoritative ownership chain, IDs, merchant fields)", height=20)
+        "A–H = tracker view (Region · Zone · Market · Category · Map Link · Status · % · Chart)   |   I–AE = the 23 mandated territory columns (authoritative ownership chain, IDs, merchant fields)", height=22, color=BAND_C[2])
 
 # ---- row 7 : colour key + how-to-use
 LEG = [
     ("A:B",   "COLOUR KEY", NAVY, WHITE, True),
-    ("C:F",   "Completed  ·  Verified – Public Source", GREEN_F, GREEN_T, True),
-    ("G:J",   "In Progress  ·  To Be Verified", AMBER_F, AMBER_T, True),
-    ("K:N",   "Missing assignment → action required", RED_F, RED_T, True),
-    ("O:R",   "Not Started  ·  Not Surveyed (counts uncollected)", GREY_F, GREY_T, True),
-    ("S:AE",  "HOW TO USE — pick Status from the drop-down (Not Started → In Progress → Completed): % and Chart recalculate.  Category, Status, Zonal Manager, Field Officer, Competitor, Priority, "
+    ("C:F",   "✓  Completed  ·  Verified – Public Source", GREEN_F, GREEN_T, True),
+    ("G:J",   "◐  In Progress  ·  To Be Verified", AMBER_F, AMBER_T, True),
+    ("K:N",   "✗  Missing assignment → action required", RED_F, RED_T, True),
+    ("O:R",   "○  Not Started  ·  Not Surveyed (counts uncollected)", GREY_F, GREY_T, True),
+    ("S:AE",  "HOW TO USE  —  pick Status from the drop-down (Not Started → In Progress → Completed): % and Chart recalculate.  Category, Status, Zonal Manager, Field Officer, Competitor, Priority, "
               "Market Status & Verification are drop-downs.  Map Link opens Google Maps.  Filters on every column; header + Region/Zone/Market frozen.", HEAD_SOFT, NAVY2, False),
 ]
 for sp, txt, f_, t_, bold in LEG:
@@ -356,10 +388,14 @@ for idx, r in enumerate(rows):
         r["remarks"],                                      # AE Remarks
     ]
     assert len(vals) == NCOL, len(vals)
+    tint_bg, tint_fg = DIV_TINT.get(r["div_name"], (base, NAVY2))
     for ci, v in enumerate(vals, start=1):
         c = ws.cell(row=rr, column=ci, value=v)
         color, bold, italic = "1F2937", False, False
-        if ci == 3:
+        cell_bg = tint_bg if ci in (1, 11) else base
+        if ci == 1:
+            color, bold = tint_fg, True
+        elif ci == 3:
             bold = True
         elif ci == 4:
             color = NAVY2
@@ -368,13 +404,13 @@ for idx, r in enumerate(rows):
         elif ci in (9, 10, 13, 15, 17, 19, 29, 30):
             color = STEEL
         elif ci == 11:
-            bold = True
+            color, bold = tint_fg, True
         elif ci == 20:
             bold = True
         elif ci == 31:
             color, italic = "52606D", True
         c.font = Font(name="Calibri", size=9, bold=bold, italic=italic, color=color)
-        c.fill = fill(base)
+        c.fill = fill(cell_bg)
         c.alignment = ALIGN_COL[ci]
         c.border = Border(
             left=side("medium", "9DB3CC") if ci == 9 else side("hair", LINE),
@@ -545,7 +581,7 @@ ws["AA8"].comment = Comment("Pre-set to 'Not Assessed' until the field survey re
 # SECTION 03 — DIVISION ROLL-UP
 # =====================================================================
 ru_band = LAST + 2
-band(ru_band, "03   |   DIVISION ROLL-UP  —  COUNTIFS / SUMIFS by Market Division (Region)  ·  formula-driven")
+band(ru_band, "03   |   DIVISION ROLL-UP  —  COUNTIFS / SUMIFS by Market Division (Region)  ·  formula-driven", height=22, color=BAND_C[3])
 
 ru_hdr = ru_band + 1
 RU_COLS = [
@@ -566,8 +602,9 @@ RU_COLS = [
     ("X:AE",  "PENDING FIELD VERIFICATION"),
 ]
 for sp, txt in RU_COLS:
-    cell_span(ru_hdr, sp, txt, Font(name="Calibri", size=8, bold=True, color=WHITE), NAVY, CENTER,
-              outline=side("thin", "34506F"))
+    hdr_bg = "DCE3EE" if sp.startswith(("H", "I", "J", "K", "L", "P", "X")) else "C5D1E3"
+    cell_span(ru_hdr, sp, txt, Font(name="Calibri", size=8, bold=True, color=NAVY), hdr_bg, CENTER,
+              outline=side("thin", "9DAFC8"))
 ws.row_dimensions[ru_hdr].height = 24
 
 ru_first = ru_hdr + 1
@@ -581,9 +618,9 @@ def distinct_div(colL, id_ref):
 for i, d in enumerate(T.DIVISIONS):
     rr = ru_first + i
     idref = f"LEFT($A{rr},6)"
-    sub = WHITE if i % 2 == 0 else PALE
+    tint_bg, tint_fg = DIV_TINT.get(d["name"], (WHITE, NAVY2))
     label = f"{d['id']} · {d['name']}"
-    cell_span(rr, "A:C", label, Font(name="Calibri", size=9.5, bold=True, color=NAVY2), sub, LEFT_IND)
+    cell_span(rr, "A:C", label, Font(name="Calibri", size=9.5, bold=True, color=tint_fg), tint_bg, LEFT_IND)
     vals = [
         ("D",   f'=COUNTIFS(${C_DIVID}${FIRST}:${C_DIVID}${END},{idref})', "0"),
         ("E",   distinct_div(C_ZONENAME, idref), "0"),
@@ -605,11 +642,11 @@ for i, d in enumerate(T.DIVISIONS):
         is_bar = sp == "L:O"
         cell_span(rr, sp, f_,
                   Font(name="Calibri", size=9.5, bold=True, color=(NAVY2 if is_bar else NAVY)),
-                  sub, LEFT_IND if is_bar else CENTER, numfmt=nf)
-    ws.row_dimensions[rr].height = 18
+                  WHITE if (i % 2 == 0) else PALE, LEFT_IND if is_bar else CENTER, numfmt=nf)
+    ws.row_dimensions[rr].height = 20
 
 ru_total = ru_first + len(T.DIVISIONS)
-tot_fill = NAVY3
+tot_fill = "33506F"
 cell_span(ru_total, "A:C", "INSIDE DHAKA — TOTAL", Font(name="Calibri", size=9.5, bold=True, color=WHITE), tot_fill, LEFT_IND)
 for sp, nf, kind in [("D", "0", "sum"), ("E", "0", "sum"), ("F", "0", "sum"), ("G", "0", "sum"),
                      ("H", "0", "sum"), ("I", "0", "sum"), ("J", "0", "sum"), ("K", "0%", "pct"),
@@ -631,7 +668,7 @@ ws.row_dimensions[ru_total].height = 19
 # SECTION 04 — CATEGORY ROLL-UP
 # =====================================================================
 cat_band = ru_total + 2
-band(cat_band, "04   |   CATEGORY ROLL-UP  —  market count, mapping status and share by Category  ·  formula-driven")
+band(cat_band, "04   |   CATEGORY ROLL-UP  —  market count, mapping status and share by Category  ·  formula-driven", height=22, color=BAND_C[4])
 
 cat_hdr = cat_band + 1
 CAT_COLS = [
@@ -646,8 +683,9 @@ CAT_COLS = [
     ("P:R", "SHARE OF MARKETS"),
 ]
 for sp, txt in CAT_COLS:
-    cell_span(cat_hdr, sp, txt, Font(name="Calibri", size=8, bold=True, color=WHITE), NAVY, CENTER,
-              outline=side("thin", "34506F"))
+    hdr_bg = "DCE3EE" if sp in ("E", "F", "G", "H:I", "J:M") else "C5D1E3"
+    cell_span(cat_hdr, sp, txt, Font(name="Calibri", size=8, bold=True, color=NAVY), hdr_bg, CENTER,
+              outline=side("thin", "9DAFC8"))
 ws.row_dimensions[cat_hdr].height = 24
 
 cat_first = cat_hdr + 1
@@ -658,7 +696,7 @@ for i, cat in enumerate(T.CATEGORY_ORDER):
     rr = cat_first + i
     cat_rows[cat] = rr
     sub = WHITE if i % 2 == 0 else PALE
-    cell_span(rr, "A:C", cat, Font(name="Calibri", size=9.5, bold=True, color=NAVY2), sub, LEFT_IND)
+    cell_span(rr, "A:C", cat, Font(name="Calibri", size=9.5, bold=True, color="7A4B1E"), "F7EAD8", LEFT_IND)
     vals = [
         ("D",   f'=COUNTIF($D${FIRST}:$D${END},$A{rr})', "0"),
         ("E",   f'=COUNTIFS($D${FIRST}:$D${END},$A{rr},$F${FIRST}:$F${END},"Completed")', "0"),
@@ -673,7 +711,7 @@ for i, cat in enumerate(T.CATEGORY_ORDER):
         is_bar = sp == "J:M"
         cell_span(rr, sp, f_, Font(name="Calibri", size=9.5, bold=True, color=NAVY2), sub,
                   LEFT_IND if is_bar else CENTER, numfmt=nf)
-    ws.row_dimensions[rr].height = 18
+    ws.row_dimensions[rr].height = 20
 
 cell_span(cat_total, "A:C", "ALL CATEGORIES — TOTAL", Font(name="Calibri", size=9.5, bold=True, color=WHITE), tot_fill, LEFT_IND)
 for sp, nf in [("D", "0"), ("E", "0"), ("F", "0"), ("G", "0"), ("N:O", "0")]:
@@ -692,52 +730,48 @@ ws.row_dimensions[cat_total].height = 19
 # SECTION 05 — METHODOLOGY
 # =====================================================================
 meth_band = cat_total + 2
-band(meth_band, "05   |   METHODOLOGY, GOVERNANCE RULES, SOURCES & DATA-QUALITY NOTES")
+band(meth_band, "05   |   METHODOLOGY, GOVERNANCE RULES, SOURCES & DATA-QUALITY NOTES", height=22, color=BAND_C[5])
 
 notes = [
-    ("TRACKER VIEW (COLUMNS A–H) — YOUR FORMAT, KEPT EXACTLY",
-     "Region (Market Division) · Zone (Zone Name) · Market (Commercial Market Name) · Category · Map Link · Status · % · Chart. Region, Zone and Market mirror the territory record by formula (K, N, T) so they stay in step "
-     "when the record is edited. Status is a drop-down (Not Started → In Progress → Completed) and drives % (0% / 50% / 100%) and the 10-block Chart bar by formula — type a number over % for an individual market if you need a "
-     "manual value. Map Link is a Google Maps search deep-link built from Market + Hub + Dhaka — click ‘Open Map’ (the full URL is in the cell formula)."),
-    ("TERRITORY RECORD (COLUMNS I–AE) — THE 23 MANDATED COLUMNS, EXACT ORDER",
-     "I Serial Number · J Division ID · K Market Division · L Zonal Manager · M Zone ID · N Zone Name · O Hub ID · P Hub Name · Q Area ID · R Area Name · S Market ID · T Commercial Market Name · U Assigned Field Officer · "
-     "V Total Existing Merchants · W Active Merchants · X Inactive Merchants · Y Potential Merchants · Z Estimated Daily Parcel Potential · AA Competitor Courier Presence · AB Market Priority · AC Market Status · AD Mapping Verification "
-     "Status · AE Remarks. Serial Number and Market ID (M-001…M-269) are automatic and unique; Inactive Merchants is a formula (Total − Active)."),
-    ("HIERARCHY & OWNERSHIP RULES",
-     "Inside Dhaka Manager (1) ▸ 4 Market Divisions ▸ 4 Zonal Managers (placeholders Zonal Manager 01–04) ▸ 9 Zones ▸ 17 existing hubs (no extra hubs) ▸ 85 areas ▸ 269 commercial markets ▸ 85 Assigned Field Officer placeholders "
-     "(Field Officer 001–085 — ONE Field Officer per area, as directed). Every market belongs to exactly one area and one hub; every area belongs to exactly one hub; every hub belongs to exactly one zone; every Field Officer reports to one Zonal Manager."),
-    ("HUB RESEQUENCING & LEGACY CROSSWALK",
-     "Hub IDs are re-sequenced HUB-01 … HUB-17 by division. Legacy CarryBee ISD hub codes: Uttara 3 · Diabari 172 · Khilkhet 193 · Pallabi 5 · Mohakhali 1 · Nadda 234 · Badda 92 · Mohammadpur 9 · 60 Feet 4 · Kolabagan 233 · Lalbagh 8 · "
-     "Jatrabari 7 · Demra 214 · Khilgaon 6 · Dhonia 145.  Kamrangirchar (HUB-12) and Bashabo (HUB-17) are new hubs: neither existed as a delivery hub in the legacy mapping (Bashabo appeared there as an area under Khilgaon). Bashabo is now a "
-     "standalone hub owning its own five areas only — no area is owned by two hubs."),
-    ("BOUNDARY DECISIONS TO CONFIRM IN SURVEY",
-     "Kholamora Bazar lies across the Buriganga in Keraniganj and is therefore outside the 17-hub Inside Dhaka network — excluded. Centrepoint (Dhaka–Mymensingh Highway beside the airport, opened 2024) sits on the Sector 1 side of Uttara and is "
-     "therefore mapped to Uttara hub (HUB-01), area ‘Uttara Sector 1–4 (Model Town)’. Area names are indicative catchments, not legal boundaries."),
-    ("VERIFICATION LEGEND & CATEGORY TAXONOMY",
-     "‘Verified – Public Source’ = market name confirmed in public listings, news, city-corporation / weekly-off market lists or open map data (Oct–Dec 2026). ‘To Be Verified’ = name taken from CarryBee’s legacy ISD mapping or established local "
-     "usage; boundary and trading extent still need a field visit. ‘Pending Field Survey’ = desk indication only. Categories (col D): Shopping Mall · Shopping Complex · Wholesale Market (fashion, electronics, plastic, kitchen wholesale) · "
-     "Retail & Supermarket · Kitchen Market · Local Bazar · Weekly Haat · Speciality Market."),
-    ("PRIORITY, COMPETITOR & MERCHANT DATA RULES",
-     "Market Priority is a desk assessment (High / Medium / Low) and is editable. Competitor Courier Presence is pre-set to ‘Not Assessed’ everywhere — no field competitor audit has been done yet. Merchant counts and parcel potential are "
-     "intentionally blank because no merchant census has been run yet: blank = uncollected (not zero demand); enter 0 only if a survey confirmed zero. Inactive Merchants is a formula (Total Existing − Active); Active > Total is blocked. "
-     "Grey italic in V–Z simply flags ‘not surveyed yet’."),
-    ("SOURCES CONSULTED",
+    ("① A–H  ·  TRACKER VIEW — YOUR FORMAT, KEPT EXACTLY",
+     "Region = Market Division · Zone = Zone Name · Market = Commercial Market Name. A, B and C mirror the territory record by formula (K, N, T), so they move automatically when the record is edited. "
+     "Status (F) is a drop-down: Not Started → In Progress → Completed. % (G) = 0% / 50% / 100% and the 10-block Chart (H) is drawn from it. Map Link (E) opens a Google Maps search for Market + Hub + Dhaka."),
+    ("② I–AE  ·  TERRITORY RECORD — THE 23 MANDATED COLUMNS, EXACT ORDER",
+     "I Serial · J Division ID · K Market Division · L Zonal Manager · M Zone ID · N Zone Name · O Hub ID · P Hub Name · Q Area ID · R Area Name · S Market ID · T Commercial Market Name · U Assigned Field Officer · "
+     "V Total Existing Merchants · W Active Merchants · X Inactive Merchants · Y Potential Merchants · Z Estimated Daily Parcel Potential · AA Competitor Courier Presence · AB Market Priority · AC Market Status · AD Mapping Verification Status · AE Remarks. "
+     "Serial (I) and Market ID (S, M-001 … M-269) are automatic and unique; X = V − W by formula."),
+    ("③ HIERARCHY & OWNERSHIP — ONE OWNER PER ROW",
+     "Inside Dhaka Manager (1) ▸ 4 Market Divisions ▸ 4 Zonal Managers (Zonal Manager 01–04) ▸ 9 Zones ▸ 17 existing hubs (no extra hubs) ▸ 85 areas ▸ 269 commercial markets ▸ 85 Field Officers (Field Officer 001–085, ONE per area). "
+     "Every market sits in exactly one area and one hub; every area in exactly one hub; every hub in exactly one zone; every Field Officer reports to one Zonal Manager."),
+    ("④ HUB RESEQUENCING & LEGACY CROSSWALK",
+     "Hub IDs re-sequenced HUB-01 … HUB-17 by division. Legacy CarryBee ISD hub codes: Uttara 3 · Diabari 172 · Khilkhet 193 · Pallabi 5 · Mohakhali 1 · Nadda 234 · Badda 92 · Mohammadpur 9 · 60 Feet 4 · Kolabagan 233 · Lalbagh 8 · "
+     "Jatrabari 7 · Demra 214 · Khilgaon 6 · Dhonia 145. Kamrangirchar (HUB-12) and Bashabo (HUB-17) are new hubs — neither existed in the legacy mapping (Bashabo was an area under Khilgaon). Bashabo is now standalone with its own five areas."),
+    ("⑤ BOUNDARY DECISIONS TO CONFIRM IN SURVEY",
+     "Kholamora Bazar lies across the Buriganga in Keraniganj — outside the 17-hub Inside Dhaka network, so excluded. Centrepoint (Dhaka–Mymensingh Highway beside the airport, opened 2024) sits on the Sector 1 side of Uttara, so it is mapped to Uttara hub (HUB-01), area ‘Uttara Sector 1–4 (Model Town)’. "
+     "Area names are indicative catchments, not legal boundaries."),
+    ("⑥ VERIFICATION LEGEND & CATEGORY TAXONOMY",
+     "Verified – Public Source = market name confirmed in public listings, news, city-corporation weekly-off lists or open map data (Oct–Dec 2026). To Be Verified = name from CarryBee’s legacy ISD mapping or local usage; boundary and trading extent still need a field visit. "
+     "Pending Field Survey = desk indication only. Categories (D): Shopping Mall · Shopping Complex · Wholesale Market · Retail & Supermarket · Kitchen Market · Local Bazar · Weekly Haat · Speciality Market."),
+    ("⑦ PRIORITY, COMPETITOR & MERCHANT DATA RULES",
+     "Market Priority is a desk assessment (High / Medium / Low) and is editable. Competitor Courier Presence is pre-set to ‘Not Assessed’ everywhere — no field competitor audit yet. Merchant counts and parcel potential are intentionally BLANK because no census has been run: "
+     "blank = uncollected (not zero demand); enter 0 only if a survey confirmed zero. Active > Total is blocked. Grey italic in V–Z flags ‘not surveyed yet’."),
+    ("⑧ SOURCES CONSULTED",
      "   ".join(T.METHOD_SOURCES)),
-    ("DOCUMENT CONTROL",
-     "Version 3.0  ·  Data cut-off 15 Dec 2026  ·  Owner: Territory Planning Manager, CarryBee Express Ltd  ·  Review cycle: monthly until every market is field-verified  ·  "
-     "Base reference: Google Sheet ‘Channel Development Mapping For ISD’ (tab ‘Mapping’). This workbook is the single source of truth for Inside Dhaka territory ownership before "
-     "merchant acquisition and performance tracking."),
+    ("⑨ DOCUMENT CONTROL",
+     "Version 4.0  ·  Data cut-off 15 Dec 2026  ·  Owner: Territory Planning Manager, CarryBee Express Ltd  ·  Review cycle: monthly until every market is field-verified  ·  "
+     "Base reference: Google Sheet ‘Channel Development Mapping For ISD’ (tab ‘Mapping’). This workbook is the single source of truth for Inside Dhaka territory ownership before merchant acquisition and performance tracking."),
 ]
 TOTAL_W = sum(COL_W)
 r_ = meth_band + 1
-for head, body in notes:
+for ni, (head, body) in enumerate(notes):
+    wash = "F6F8FB" if ni % 2 == 0 else "FFFFFF"
     ws.merge_cells(f"A{r_}:{LASTCOL}{r_}")
-    c = ws.cell(row=r_, column=1, value=f"{head}   —   {body}")
-    c.font = Font(name="Calibri", size=9, color="334E68")
-    c.alignment = LEFT
-    paint_row(r_, "FAFBFD")
-    est = est_lines(c.value, TOTAL_W)
-    ws.row_dimensions[r_].height = max(15, 12.5 * est + 5)
+    c = ws.cell(row=r_, column=1, value=f"{head}\n{body}")
+    c.font = Font(name="Calibri", size=9.5, color="334E68")
+    c.alignment = Alignment(horizontal="left", vertical="center", wrap_text=True, indent=1)
+    paint_row(r_, wash)
+    est = est_lines(head, TOTAL_W) + est_lines(body, TOTAL_W)
+    ws.row_dimensions[r_].height = max(20, 12.8 * est + 7)
     r_ += 1
 
 ver_public = sum(1 for r in rows if r["ver"] == T.VERIFIED)
@@ -756,17 +790,17 @@ c = ws.cell(row=r_, column=1,
                    f'&"   ·   To Be Verified: "&COUNTIF(${C_VER}${FIRST}:${C_VER}${END},"{T.TO_BE_VERIFIED}")'
                    f'&"   ·   Pending Field Survey: "&COUNTIF(${C_VER}${FIRST}:${C_VER}${END},"{T.PENDING_SURVEY}")'
                    f'&"   ·   High-priority markets: "&COUNTIF(${C_PRIO}${FIRST}:${C_PRIO}${END},"High")'))
-c.font = Font(name="Calibri", size=9, bold=True, color=NAVY2)
+c.font = Font(name="Calibri", size=9.5, bold=True, color=NAVY)
 c.alignment = LEFT_NW
-paint_row(r_, HEAD_SOFT)
-ws.row_dimensions[r_].height = 18
+paint_row(r_, "DCE6F2")
+ws.row_dimensions[r_].height = 22
 FINAL_ROW = r_
 
 # =====================================================================
 # SECTION 06 — VISUALS (native Excel charts, live-linked to the roll-ups)
 # =====================================================================
 vis_band = FINAL_ROW + 2
-band(vis_band, "06   |   PROGRESS VISUALS  —  live-linked to the roll-up tables (update automatically when Status changes)")
+band(vis_band, "06   |   PROGRESS VISUALS  —  live-linked to the roll-up tables (update automatically when Status changes)", height=22, color=BAND_C[6])
 
 ch1 = BarChart()
 ch1.type = "col"
@@ -815,7 +849,66 @@ ch3.height = 9.5
 ch3.width = 13.5
 ws.add_chart(ch3, f"A{vis_band + 38}")
 
-last_visual_row = vis_band + 58
+# ---- SECTION 07 — START HERE quick-start + WHO DOES WHAT
+qs_band = vis_band + 60
+band(qs_band, "07   |   START HERE  —  five steps to run this tracker   ·   WHO DOES WHAT (RACI)", height=22, color="0E6B5C")
+
+qs_hdr = qs_band + 1
+QS_COLS = [("A:F", "STEP"), ("G:P", "WHAT TO DO"), ("Q:AE", "WHO  ·  WHEN  ·  RESULT")]
+for sp, txt in QS_COLS:
+    cell_span(qs_hdr, sp, txt, Font(name="Calibri", size=8.5, bold=True, color=WHITE), "0E6B5C", CENTER,
+              outline=side("thin", "0A4F44"))
+ws.row_dimensions[qs_hdr].height = 22
+
+QS_ROWS = [
+    ("STEP 1", "SET UP THE TEAM — put real names in place of the placeholders: column L (Zonal Manager 01–04 → 4 real ZM names), column U (Field Officer 001–085 → 85 real FO names, one per area), and the FO roster tab of the FO Intelligence Sheet.",
+     "WHO: Inside Dhaka Manager  ·  WHEN: Day 1–2  ·  RESULT: every row has a named owner — the red “missing assignment” cells disappear."),
+    ("STEP 2", "SEND THE FIELD SURVEY — each of the 85 FOs visits the markets in their OWN area only (filter column U = their FO code) and fills the FO Intel Sheet: shops counted, CarryBee active/not, potential, GPS.",
+     "WHO: 85 Field Officers  ·  WHEN: Week 1–4  ·  RESULT: survey lines land in the FO sheet; ZM verifies before the Master is updated."),
+    ("STEP 3", "UPDATE THIS MASTER — ZM enters the survey result on each row: column F Status (Not Started → In Progress → Completed), columns V–Z merchant counts (V = total existing, W = active, Y = potential, Z = parcel/day), column AC Market Status, and column AA Competitor.",
+     "WHO: 4 Zonal Managers, checked by Inside Dhaka Manager  ·  WHEN: weekly  ·  RESULT: % and Chart (G–H), all 16 KPIs, the division roll-up and the category roll-up recalculate live — no manual totals."),
+    ("STEP 4", "READ THE BOARD — open the KPI dashboard (rows 3–5), the Division Roll-up (rows 279–285) and the Category Roll-up (rows 287–297) to see where to work next: highest potential markets with lowest mapping % first.",
+     "WHO: Inside Dhaka Manager  ·  WHEN: weekly review  ·  RESULT: ranked target list of markets and areas for merchant hunting and parcel acquisition."),
+    ("STEP 5", "KEEP IT HONEST — blank in V–Z = not surveyed yet (never type 0 unless the survey found zero); use column AE Remarks for anything uncertain; use Data ▸ Filter views ▸ “DIV-xx” to work your own division only. Do not delete rows or edit formula cells (I, S, X, A, B, C, G, H are formulas).",
+     "WHO: everyone  ·  WHEN: always  ·  RESULT: one trustworthy source of truth for Inside Dhaka 2027."),
+]
+for i, (st, what, who) in enumerate(QS_ROWS):
+    rr = qs_hdr + 1 + i
+    wash = "F0FAF7" if i % 2 == 0 else WHITE
+    cell_span(rr, "A:F", st, Font(name="Calibri", size=11, bold=True, color=WHITE), "0E6B5C", CENTER)
+    cell_span(rr, "G:P", what, Font(name="Calibri", size=9, color="1F3B36"), wash, LEFT)
+    cell_span(rr, "Q:AE", who, Font(name="Calibri", size=9, bold=True, color="0A4F44"), wash, LEFT)
+    est = max(est_lines(what, sum(COL_W[6:16])), est_lines(who, sum(COL_W[16:])))
+    ws.row_dimensions[rr].height = max(18, 12.5 * est + 6)
+
+# WHO DOES WHAT — role matrix
+rw_band = qs_hdr + 1 + len(QS_ROWS) + 1
+band(rw_band, "WHO DOES WHAT  —  role  ·  what they own on this sheet  ·  how often", height=20, color="0E6B5C")
+rw_hdr = rw_band + 1
+for sp, txt in [("A:F", "ROLE"), ("G:N", "OWNS ON THIS SHEET"), ("O:V", "WRITES"), ("W:AE", "READS  ·  CADENCE")]:
+    cell_span(rw_hdr, sp, txt, Font(name="Calibri", size=8.5, bold=True, color=WHITE), "3C7A6E", CENTER)
+ws.row_dimensions[rw_hdr].height = 20
+RW = [
+    ("Inside Dhaka Manager (1)", "Whole sheet — all 4 divisions, all 269 markets, KPIs, roll-ups, charts",
+     "Real ZM & FO names (L, U); final sign-off on Status = Completed; priority changes (AB)", "Every row  ·  weekly review + monthly full read"),
+    ("Zonal Manager 01–04 (4)", "Their own division only — filter view DIV-01 … DIV-04",
+     "F Status, V–Z merchant counts, AA competitor, AC market status, AD verification, AE remarks", "Their division rows  ·  weekly update, daily glance"),
+    ("Field Officer 001–085 (85)", "Their own area only — one FO per area (filter column U = FO code)",
+     "Survey data in the FO Intelligence Sheet; ZM posts the verified numbers here", "Their own rows  ·  daily field entry"),
+    ("Territory Planning (owner of this file)", "Data quality, structure, formulas, versions",
+     "New markets, boundary decisions, documentation", "Full sheet  ·  on every version release"),
+]
+for i, (role, owns, writes, reads) in enumerate(RW):
+    rr = rw_hdr + 1 + i
+    wash = "F0F7F5" if i % 2 == 0 else WHITE
+    cell_span(rr, "A:F", role, Font(name="Calibri", size=9, bold=True, color="0A4F44"), wash, LEFT)
+    cell_span(rr, "G:N", owns, Font(name="Calibri", size=9, color="1F3B36"), wash, LEFT)
+    cell_span(rr, "O:V", writes, Font(name="Calibri", size=9, color="1F3B36"), wash, LEFT)
+    cell_span(rr, "W:AE", reads, Font(name="Calibri", size=9, color="1F3B36"), wash, LEFT)
+    est = max(est_lines(owns, sum(COL_W[6:14])), est_lines(writes, sum(COL_W[14:22])), est_lines(reads, sum(COL_W[22:])))
+    ws.row_dimensions[rr].height = max(18, 12.5 * est + 6)
+
+last_visual_row = rw_hdr + 1 + len(RW)
 
 # ---- print setup
 ws.print_title_rows = f"{HDR}:{HDR}"
