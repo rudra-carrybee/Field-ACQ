@@ -69,22 +69,15 @@ for div in T.DIVISIONS:
     for z in div["zones"]:
         for h in z["hubs"]:
             start = len(rows)
-            current_fo = None
             for ar in h["areas"]:
                 area_no += 1
                 aid = f"A-{area_no:02d}"
-                if ar["share"] and current_fo:
-                    fo = current_fo
-                else:
-                    fo_no += 1
-                    fo = f"Field Officer {fo_no:03d}"
-                    fo_roster.append((fo, h["name"], z["name"], div["name"]))
-                    current_fo = fo
+                fo_no += 1
+                fo = f"Field Officer {fo_no:03d}"
+                fo_roster.append((fo, h["name"], z["name"], div["name"]))
                 for mk in ar["markets"]:
                     market_no += 1
                     rem = mk["extra"].strip()
-                    if ar["share"]:
-                        rem = (rem + " " if rem else "") + "Shares the Field Officer of the previous area (small adjacent area)."
                     rows.append(dict(
                         div_id=div["id"], div_name=div["name"], zm=div["zm"],
                         zone_id=z["id"], zone_name=z["name"],
@@ -178,7 +171,7 @@ ws.row_dimensions[1].height = 30
 
 ws.merge_cells(f"A2:{LASTCOL}2")
 c = ws["A2"]
-c.value = ("Inside Dhaka Manager (1)  ▸  4 Market Divisions  ▸  4 Zonal Managers  ▸  9 Zones  ▸  17 Hubs  ▸  85 Areas  ▸  269 Commercial Markets  ▸  68 Field Officers        "
+c.value = ("Inside Dhaka Manager (1)  ▸  4 Market Divisions  ▸  4 Zonal Managers  ▸  9 Zones  ▸  17 Hubs  ▸  85 Areas  ▸  269 Commercial Markets  ▸  85 Field Officers (1 per area)        "
            "|        Tracker view (A–H):  Region · Zone · Market · Category · Map Link · Status · % · Chart        |        Territory record (I–AE): 23 mandated columns        |        Version 3.0  ·  Data cut-off 15 Dec 2026")
 c.font = Font(name="Calibri", size=9.5, color="D6E0EE")
 c.alignment = Alignment(horizontal="left", vertical="center", indent=1)
@@ -537,8 +530,8 @@ ws["E8"].comment = Comment("Map Link = Google Maps search deep-link built from M
 ws["F8"].comment = Comment("Tracker mapping status (Not Started / In Progress / Completed). Distinct from 'Market Status' (col AC) which tracks "
                            "field survey / activation. % and Chart derive from this column.", "Territory Planning")
 ws["G8"].comment = Comment("Formula: Completed = 100%, In Progress = 50%, Not Started = 0%. Type a number to override for an individual market.", "Territory Planning")
-ws["U8"].comment = Comment("Assigned Field Officer (placeholder). One Field Officer per area is preferred; small adjacent areas may share one "
-                           "(flagged in Remarks). Replace placeholders with real names once confirmed — do not delete rows.", "Territory Planning")
+ws["U8"].comment = Comment("Assigned Field Officer (placeholder) — ONE Field Officer per area (85 areas = Field Officer 001–085). "
+                           "Replace placeholders with real names once confirmed — do not delete rows.", "Territory Planning")
 ws["V8"].comment = Comment("Blank = not yet collected.  0 = surveyed and confirmed zero. Never type 0 instead of 'not surveyed'.", "Territory Planning")
 ws["AD8"].comment = Comment("Verified – Public Source: confirmed in public listing / news / directory. To Be Verified: from CarryBee legacy mapping "
                             "or local usage, extent unconfirmed. Pending Field Survey: desk indication only.", "Territory Planning")
@@ -707,9 +700,8 @@ notes = [
      "V Total Existing Merchants · W Active Merchants · X Inactive Merchants · Y Potential Merchants · Z Estimated Daily Parcel Potential · AA Competitor Courier Presence · AB Market Priority · AC Market Status · AD Mapping Verification "
      "Status · AE Remarks. Serial Number and Market ID (M-001…M-269) are automatic and unique; Inactive Merchants is a formula (Total − Active)."),
     ("HIERARCHY & OWNERSHIP RULES",
-     "Inside Dhaka Manager (1) ▸ 4 Market Divisions ▸ 4 Zonal Managers (placeholders Zonal Manager 01–04) ▸ 9 Zones ▸ 17 existing hubs (no extra hubs) ▸ 85 areas ▸ 269 commercial markets ▸ 68 Assigned Field Officer placeholders "
-     "(Field Officer 001–068). Every market belongs to exactly one area and one hub; every area belongs to exactly one hub; every hub belongs to exactly one zone; every Field Officer reports to one Zonal Manager. Rows marked ‘Shares the Field "
-     "Officer of the previous area’ are small adjacent areas inside the same hub that share one Field Officer."),
+     "Inside Dhaka Manager (1) ▸ 4 Market Divisions ▸ 4 Zonal Managers (placeholders Zonal Manager 01–04) ▸ 9 Zones ▸ 17 existing hubs (no extra hubs) ▸ 85 areas ▸ 269 commercial markets ▸ 85 Assigned Field Officer placeholders "
+     "(Field Officer 001–085 — ONE Field Officer per area, as directed). Every market belongs to exactly one area and one hub; every area belongs to exactly one hub; every hub belongs to exactly one zone; every Field Officer reports to one Zonal Manager."),
     ("HUB RESEQUENCING & LEGACY CROSSWALK",
      "Hub IDs are re-sequenced HUB-01 … HUB-17 by division. Legacy CarryBee ISD hub codes: Uttara 3 · Diabari 172 · Khilkhet 193 · Pallabi 5 · Mohakhali 1 · Nadda 234 · Badda 92 · Mohammadpur 9 · 60 Feet 4 · Kolabagan 233 · Lalbagh 8 · "
      "Jatrabari 7 · Demra 214 · Khilgaon 6 · Dhonia 145.  Kamrangirchar (HUB-12) and Bashabo (HUB-17) are new hubs: neither existed as a delivery hub in the legacy mapping (Bashabo appeared there as an area under Khilgaon). Bashabo is now a "
